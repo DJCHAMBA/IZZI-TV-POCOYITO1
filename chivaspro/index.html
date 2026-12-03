@@ -53,7 +53,7 @@ footer{margin-top:65px;border-top:1px solid var(--line);background:#061121;paddi
 <aside class="panel side-card"><div><div class="eyebrow">¡EL REBAÑO ESTÁ EN SEMIFINALES!</div><h3>Un paso más<br>hacia la 13.</h3><p>Chivas remontó ante Pachuca con un global de 5-3 y ahora se mide a Monterrey por un lugar en la Gran Final.</p></div><div class="big">5–3<small>GLOBAL VS PACHUCA · CUARTOS DE FINAL</small></div></aside></div></section>
 <section class="section wrap" id="marcador"><div class="section-title"><div><div class="overline">Liguilla · Apertura 2026</div><h2>Camino a la Gran Final</h2><p>Semifinales · Monterrey vs Guadalajara</p></div><span class="status-pill" id="score-status">PRÓXIMO PARTIDO</span></div>
 <div class="match-layout"><div class="panel match-panel"><div class="match-head"><span id="match-stage">SEMIFINAL · IDA</span><button id="refresh-score" style="background:none;border:0;color:#ff8ba0;font-weight:900;cursor:pointer">↻ ACTUALIZAR</button></div>
-<div class="teams"><div class="team"><img id="home-logo" src="https://storage.chivasdecorazon.com.mx/2018/games_logos_equipos/41_Monterrey-90x90.svg" alt="Escudo Monterrey"><strong id="home-name">Monterrey</strong></div><div class="versus" id="score">VS</div><div class="team"><img id="away-logo" src="https://storage.chivasdecorazon.com.mx/2018/games_logos_equipos/21_Logo_Chivas.svg" alt="Escudo Chivas"><strong id="away-name">Guadalajara</strong></div></div>
+<div class="teams"><div class="team"><img id="home-logo" src="https://upload.wikimedia.org/wikipedia/commons/1/18/Club_de_F%C3%BAtbol_Monterrey_logo.svg" alt="Escudo Monterrey"><strong id="home-name">Monterrey</strong></div><div class="versus" id="score">VS</div><div class="team"><img id="away-logo" src="https://storage.chivasdecorazon.com.mx/2018/games_logos_equipos/21_Logo_Chivas.svg" alt="Escudo Chivas"><strong id="away-name">Guadalajara</strong></div></div>
 <div class="match-info" id="match-detail"><b>Jueves 3 de diciembre · 21:00 h</b> &nbsp;|&nbsp; Estadio BBVA</div></div>
 <aside class="panel match-aside" id="calendario"><h3>Agenda rojiblanca</h3><div id="fixture-list"><div class="fixture"><div><b>Monterrey vs Chivas</b><small>Semifinal · Ida · Estadio BBVA</small></div><time>03 DIC<br>21:00</time></div><div class="fixture"><div><b>Chivas vs Monterrey</b><small>Semifinal · Vuelta · Estadio Akron</small></div><time>06 DIC<br>20:07</time></div></div></aside></div></section>
 <section class="section wrap" id="noticias"><div class="section-title"><div><div class="overline">Desde Verde Valle</div><h2>En el radar rojiblanco</h2><p>Información y cobertura del equipo</p></div><a class="more" href="https://www.chivasdecorazon.com.mx/es/noticias" target="_blank" rel="noopener">Todas las noticias ↗</a></div>
@@ -85,7 +85,7 @@ footer{margin-top:65px;border-top:1px solid var(--line);background:#061121;paddi
 <footer><div class="wrap footer-inner"><div class="footer-brand"><img src="https://storage.chivasdecorazon.com.mx/2018/games_logos_equipos/21_Logo_Chivas.svg" alt=""><div><strong>CHIVASPRO</strong><small>EL PULSO DEL REBAÑO</small></div></div><div class="footer-copy">Proyecto independiente para la afición rojiblanca.<br>Escudo y marcas pertenecen a sus respectivos propietarios.</div></div></footer>
 <script>
 const $=id=>document.getElementById(id);
-const teamLogo=name=>/monterrey|rayados/i.test(name)?'https://storage.chivasdecorazon.com.mx/2018/games_logos_equipos/41_Monterrey-90x90.svg':/chivas|guadalajara/i.test(name)?'https://storage.chivasdecorazon.com.mx/2018/games_logos_equipos/21_Logo_Chivas.svg':'';
+const teamLogo=name=>/monterrey|rayados/i.test(name)?'https://upload.wikimedia.org/wikipedia/commons/1/18/Club_de_F%C3%BAtbol_Monterrey_logo.svg':/chivas|guadalajara/i.test(name)?'https://storage.chivasdecorazon.com.mx/2018/games_logos_equipos/21_Logo_Chivas.svg':'';
 const fmtDate=iso=>new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)).replace(',','');
 const isChivasEvent=e=>(e.competitions?.[0]?.competitors||[]).some(x=>/guadalajara|chivas/i.test((x.team?.displayName||'')+' '+(x.team?.shortDisplayName||'')));
 function renderFixtures(events){
@@ -107,8 +107,10 @@ const nowMs=Date.now(),live=events.find(e=>e.status?.type?.state==='in'),next=ev
 const comp=game.competitions?.[0],teams=comp?.competitors||[],home=teams.find(x=>x.homeAway==='home')||teams[0],away=teams.find(x=>x.homeAway==='away')||teams[1];
 const hn=home?.team?.shortDisplayName||home?.team?.displayName||'Monterrey',an=away?.team?.shortDisplayName||away?.team?.displayName||'Guadalajara';
 $('home-name').textContent=hn;$('away-name').textContent=an;
-$('home-logo').src=home?.team?.logos?.[0]?.href||teamLogo(hn)||$('home-logo').src;
-$('away-logo').src=away?.team?.logos?.[0]?.href||teamLogo(an)||$('away-logo').src;
+$('home-logo').onerror=()=>{$('home-logo').onerror=null;$('home-logo').src=teamLogo(hn)};
+$('away-logo').onerror=()=>{$('away-logo').onerror=null;$('away-logo').src=teamLogo(an)};
+$('home-logo').src=teamLogo(hn)||home?.team?.logos?.[0]?.href||$('home-logo').src;
+$('away-logo').src=teamLogo(an)||away?.team?.logos?.[0]?.href||$('away-logo').src;
 const state=game.status?.type?.shortDetail||game.status?.type?.description||'En seguimiento',scheduled=game.status?.type?.state==='pre';
 $('score').textContent=scheduled?'VS':(home?.score??'0')+' - '+(away?.score??'0');
 $('score-status').textContent=(game.status?.type?.state==='in'?'● EN VIVO':state).toUpperCase();

@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#071426">
 <meta name="description" content="ChivasPro: actualidad, resultados, calendario y pasión rojiblanca.">
 <title>ChivasPro — Todo el Rebaño, en un solo lugar</title>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -96,7 +96,18 @@ function getSource(){return getSources()[activeSlot]||''}
 function refreshSignalLabels(){const sources=getSources();for(let slot=1;slot<=3;slot++)$('signal-label-'+slot).textContent=sources[slot]?(slot===activeSlot?'Reproduciendo ahora':'Señal guardada'):'Sin configurar';document.querySelectorAll('.signal-option').forEach(button=>button.classList.toggle('active',Number(button.dataset.slot)===activeSlot))}
 function say(s,bad=false){status.innerHTML='Estado: <b style="color:'+(bad?'#ff8397':'#fff')+'">'+s+'</b>'}
 function isHls(url){return /\.m3u8(?:$|[?#])/i.test(url)}
-function start(shouldPlay=false){const source=getSource();if(!source){say('Esta opción no tiene URL. Pulsa Ajustes para configurarla.',true);overlay.style.display='grid';return}if(hls){hls.destroy();hls=null}video.pause();video.removeAttribute('src');video.load();say('Cargando señal…');overlay.style.display='grid';const attemptPlay=()=>{if(!shouldPlay)return;video.play().catch(()=>say('La señal está lista. Pulsa ▶ en los controles del video para iniciar.',true))};if(isHls(source)&&video.canPlayType('application/vnd.apple.mpegurl')){video.src=source;attemptPlay();return}if(isHls(source)&&window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true,lowLatencyMode:true});hls.loadSource(source);hls.attachMedia(video);hls.on(Hls.Events.MANIFEST_PARSED,()=>{say('Señal lista');attemptPlay()});hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)say('No se pudo cargar. Revisa la URL o la disponibilidad de la señal.',true)});return}if(!isHls(source)){video.src=source;attemptPlay();return}say('Este navegador no admite HLS.',true)}
+function start(shouldPlay=false){const source=getSource();if(!source){say('Esta opción no tiene URL. Pulsa Ajustes para configurarla.',true);overlay.style.display='grid';return}if(hls){hls.destroy();hls=null}video.pause();video.removeAttribute('src');video.load();say('Cargando señal…');overlay.style.display='grid';const attemptPlay=()=>{if(!shouldPlay)return;video.play().catch(()=>say('La señal está lista. Pulsa ▶ en los controles del video para iniciar.',true))};if(isHls(source)&&video.canPlayType('application/vnd.apple.mpegurl')){video.src=source;attemptPlay();return}if(isHls(source)&&window.Hls&&Hls.isSupported()){
+hls=new Hls({enableWorker:true,lowLatencyMode:false,manifestLoadingTimeOut:15000,manifestLoadingMaxRetry:2,levelLoadingTimeOut:15000,fragLoadingTimeOut:20000});
+hls.on(Hls.Events.MANIFEST_LOADING,()=>say('Cargando manifiesto HLS…'));
+hls.on(Hls.Events.MANIFEST_PARSED,(_,data)=>{say('Señal lista · '+data.levels.length+' calidad(es)');attemptPlay()});
+hls.on(Hls.Events.ERROR,(_,data)=>{
+if(!data.fatal)return;
+const detail=(data.details||data.type)+' · HTTP '+(data.response?.code||'sin código');
+if(data.type===Hls.ErrorTypes.NETWORK_ERROR){say('Error de red: '+detail,true);hls.destroy();hls=null}
+else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){say('Recuperando error de video…',true);hls.recoverMediaError()}
+else{say('Error HLS: '+detail,true);hls.destroy();hls=null}
+});
+hls.loadSource(source);hls.attachMedia(video);return}if(!isHls(source)){video.src=source;attemptPlay();return}say('Este navegador no admite HLS.',true)}
 function closeSettings(){settingsModal.hidden=true;$('open-player-settings').focus()}
 $('open-player-settings').onclick=()=>{sourceSlot.value=String(activeSlot);sourceInput.value=getSource();settingsError.textContent='';settingsModal.hidden=false;sourceInput.focus()};sourceSlot.onchange=()=>{sourceInput.value=getSources()[Number(sourceSlot.value)]||'';settingsError.textContent=''};$('close-player-settings').onclick=closeSettings;$('cancel-player-settings').onclick=closeSettings;settingsModal.addEventListener('click',e=>{if(e.target===settingsModal)closeSettings()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!settingsModal.hidden)closeSettings()});
 $('save-player-source').onclick=()=>{const raw=sourceInput.value.trim();let parsed;try{parsed=new URL(raw)}catch{settingsError.textContent='Escribe una URL válida que empiece con https:// o http://.';return}if(!['http:','https:'].includes(parsed.protocol)){settingsError.textContent='La URL debe usar http:// o https://.';return}try{const sources=getSources();sources[sourceSlot.value]=parsed.href;localStorage.setItem(SOURCE_KEY,JSON.stringify(sources))}catch{settingsError.textContent='No se pudo guardar en este navegador.';return}activeSlot=Number(sourceSlot.value);settingsModal.hidden=true;refreshSignalLabels();start(false)};

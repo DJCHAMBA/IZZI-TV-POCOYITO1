@@ -101,8 +101,14 @@ function start(shouldPlay=false){const source=getSource();if(!source){say('Esta 
 hls=new Hls({enableWorker:true,manifestLoadingTimeOut:15000,manifestLoadingMaxRetry:2,levelLoadingTimeOut:15000,fragLoadingTimeOut:20000});
 hls.on(Hls.Events.MANIFEST_LOADING,()=>say('Solicitando manifiesto HLS…'));
 hls.on(Hls.Events.MANIFEST_PARSED,(_,data)=>{
-say('Manifiesto cargado · '+data.levels.length+' calidad(es). Iniciando…');
-video.play().catch(e=>say('Manifiesto cargado. Pulsa REPRODUCIR: '+e.message,true));
+say('Manifiesto cargado · '+data.levels.length+' calidad(es). Pulsa REPRODUCIR.');
+});
+hls.on(Hls.Events.FRAG_LOADING,()=>{if(activeSlot===4)say('Manifiesto listo · descargando fragmentos de Azteca 7…')});
+hls.on(Hls.Events.FRAG_LOADED,()=>{if(activeSlot===4)say('Fragmento recibido · pulsa REPRODUCIR si aún no inicia')});
+hls.on(Hls.Events.ERROR,(_,data)=>{
+if(activeSlot!==4)return;
+const detail=(data.details||data.type)+' · HTTP '+(data.response?.code||data.networkDetails?.status||'sin código');
+if(!data.fatal)say('HLS: '+detail);
 });
 hls.on(Hls.Events.ERROR,(_,data)=>{
 if(!data.fatal){if(activeSlot===4)say('HLS: '+(data.details||data.type));return}
@@ -122,6 +128,14 @@ const err=video.error,code=err?.code||0;
 const names={1:'MEDIA_ERR_ABORTED',2:'MEDIA_ERR_NETWORK',3:'MEDIA_ERR_DECODE',4:'MEDIA_ERR_SRC_NOT_SUPPORTED'};
 say('Error de video: '+(names[code]||'desconocido')+' (código '+code+'). Red: '+video.networkState+'. Estado: '+video.readyState+'.',true);
 if(activeSlot===4){status.innerHTML+=' <a href="'+AZTECA7_SOURCE+'" target="_blank" rel="noopener" style="color:#ff8397;text-decoration:underline">Abrir Azteca 7 directamente</a>'}
-});$('play').onclick=()=>{if(!video.currentSrc){start(true);return}video.play().catch(()=>say('La señal está lista. Pulsa ▶ en los controles del video para iniciar.',true))};$('reload').onclick=()=>start(false);$('full').onclick=()=>{const p=document.querySelector('.player');if(p.requestFullscreen)p.requestFullscreen();else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen()};refreshSignalLabels();
+});$('play').onclick=()=>{
+if(activeSlot===4&&hls){
+try{hls.startLoad()}catch{}
+video.play().then(()=>say('Reproduciendo AZTECA 7')).catch(e=>say('El manifiesto está cargado, pero el navegador rechazó iniciar el video: '+e.message,true));
+return;
+}
+if(!video.currentSrc){start(true);return}
+video.play().catch(e=>say('No se pudo iniciar: '+e.message,true))
+};$('reload').onclick=()=>start(false);$('full').onclick=()=>{const p=document.querySelector('.player');if(p.requestFullscreen)p.requestFullscreen();else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen()};refreshSignalLabels();
 </script>
 </body></html>

@@ -117,12 +117,12 @@ say('Error HLS: '+detail,true);
 if(data.type===Hls.ErrorTypes.MEDIA_ERROR)hls.recoverMediaError();
 else{hls.destroy();hls=null}
 });
-hls.loadSource(source);hls.attachMedia(video);return}if(isHls(source)&&video.canPlayType('application/vnd.apple.mpegurl')){video.src=source;attemptPlay();return}if(!isHls(source)){video.src=source;attemptPlay();return}say('Este navegador no admite HLS.',true)}
+hls.loadSource(source);hls.attachMedia(video);attemptPlay();return}if(isHls(source)&&video.canPlayType('application/vnd.apple.mpegurl')){video.src=source;attemptPlay();return}if(!isHls(source)){video.src=source;attemptPlay();return}say('Este navegador no admite HLS.',true)}
 function closeSettings(){settingsModal.hidden=true;$('open-player-settings').focus()}
 $('open-player-settings').onclick=()=>{sourceSlot.value=String(activeSlot===4?1:activeSlot);sourceInput.value=getSources()[Number(sourceSlot.value)]||'';settingsError.textContent='';settingsModal.hidden=false;sourceInput.focus()};sourceSlot.onchange=()=>{sourceInput.value=getSources()[Number(sourceSlot.value)]||'';settingsError.textContent=''};$('close-player-settings').onclick=closeSettings;$('cancel-player-settings').onclick=closeSettings;settingsModal.addEventListener('click',e=>{if(e.target===settingsModal)closeSettings()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!settingsModal.hidden)closeSettings()});
 $('save-player-source').onclick=()=>{const raw=sourceInput.value.trim();let parsed;try{parsed=new URL(raw)}catch{settingsError.textContent='Escribe una URL válida que empiece con https:// o http://.';return}if(!['http:','https:'].includes(parsed.protocol)){settingsError.textContent='La URL debe usar http:// o https://.';return}try{const sources=getSources();sources[sourceSlot.value]=parsed.href;localStorage.setItem(SOURCE_KEY,JSON.stringify(sources))}catch{settingsError.textContent='No se pudo guardar en este navegador.';return}activeSlot=Number(sourceSlot.value);settingsModal.hidden=true;refreshSignalLabels();start(false)};
 $('reset-player-source').onclick=()=>{try{const sources=getSources();if(sourceSlot.value==='1')sources[1]=DEFAULT_SOURCE;else delete sources[sourceSlot.value];localStorage.setItem(SOURCE_KEY,JSON.stringify(sources))}catch{}sourceInput.value=sourceSlot.value==='1'?DEFAULT_SOURCE:'';activeSlot=Number(sourceSlot.value);settingsError.textContent='';settingsModal.hidden=true;refreshSignalLabels();start(false)};
-document.querySelectorAll('.signal-option').forEach(button=>button.onclick=()=>{const slot=Number(button.dataset.slot);activeSlot=slot;refreshSignalLabels();const source=getSource();if(!source){sourceSlot.value=String(slot);sourceInput.value='';settingsError.textContent='Esta opción todavía no tiene una URL. Agrega una para usarla.';settingsModal.hidden=false;sourceInput.focus();return}start(false)});
+document.querySelectorAll('.signal-option').forEach(button=>button.onclick=()=>{const slot=Number(button.dataset.slot);activeSlot=slot;refreshSignalLabels();const source=getSource();if(!source){sourceSlot.value=String(slot);sourceInput.value='';settingsError.textContent='Esta opción todavía no tiene una URL. Agrega una para usarla.';settingsModal.hidden=false;sourceInput.focus();return}start(true)});
 video.addEventListener('playing',()=>{say('Reproduciendo opción '+(activeSlot===4?'AZTECA 7':activeSlot));overlay.style.display='none';refreshSignalLabels()});video.addEventListener('waiting',()=>say('Cargando…'));video.addEventListener('error',()=>{
 const err=video.error,code=err?.code||0;
 const names={1:'MEDIA_ERR_ABORTED',2:'MEDIA_ERR_NETWORK',3:'MEDIA_ERR_DECODE',4:'MEDIA_ERR_SRC_NOT_SUPPORTED'};
@@ -140,6 +140,6 @@ return;
 }
 if(!video.currentSrc){start(true);return}
 video.play().catch(e=>say('No se pudo iniciar: '+e.message,true))
-};$('reload').onclick=()=>start(false);$('full').onclick=()=>{const p=document.querySelector('.player');if(p.requestFullscreen)p.requestFullscreen();else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen()};refreshSignalLabels();
+};$('reload').onclick=()=>start(true);$('full').onclick=()=>{const p=document.querySelector('.player');if(p.requestFullscreen)p.requestFullscreen();else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen()};refreshSignalLabels();
 </script>
 </body></html>

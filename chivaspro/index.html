@@ -104,7 +104,7 @@ hls.on(Hls.Events.MANIFEST_PARSED,(_,data)=>{
 say('Manifiesto cargado · '+data.levels.length+' calidad(es). Pulsa REPRODUCIR.');
 });
 hls.on(Hls.Events.FRAG_LOADING,()=>{if(activeSlot===4)say('Manifiesto listo · descargando fragmentos de Azteca 7…')});
-hls.on(Hls.Events.FRAG_LOADED,()=>{if(activeSlot===4)say('Fragmento recibido · pulsa REPRODUCIR si aún no inicia')});
+hls.on(Hls.Events.FRAG_BUFFERED,()=>{if(activeSlot===4)say('Azteca 7 ya tiene video en búfer. Pulsa ▶ dentro del video para iniciar.')});
 hls.on(Hls.Events.ERROR,(_,data)=>{
 if(activeSlot!==4)return;
 const detail=(data.details||data.type)+' · HTTP '+(data.response?.code||data.networkDetails?.status||'sin código');
@@ -131,7 +131,11 @@ if(activeSlot===4){status.innerHTML+=' <a href="'+AZTECA7_SOURCE+'" target="_bla
 });$('play').onclick=()=>{
 if(activeSlot===4&&hls){
 try{hls.startLoad()}catch{}
-video.play().then(()=>say('Reproduciendo AZTECA 7')).catch(e=>say('El manifiesto está cargado, pero el navegador rechazó iniciar el video: '+e.message,true));
+if(video.readyState>=2){
+video.play().then(()=>say('Reproduciendo AZTECA 7')).catch(e=>say('El video está cargado. Usa ▶ en los controles del video: '+e.message,true));
+}else{
+say('Esperando el primer fragmento de Azteca 7… Cuando esté en búfer, pulsa ▶ dentro del video.');
+}
 return;
 }
 if(!video.currentSrc){start(true);return}
